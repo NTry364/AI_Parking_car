@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ParkSight | Nhận diện bãi đỗ xe</title>
+  <style>
+    :root {
+      --ink: #102a32;
+      --ink-soft: #41616a;
+      --paper: #f3f7f4;
+      --panel: #ffffff;
+      --line: #dbe7e2;
+      --teal: #0b7770;
+      --teal-dark: #07534f;
+      --mint: #c9f1df;
+      --lime: #d9ed68;
+      --amber: #efb356;
+      --coral: #e47762;
+      --shadow: 0 18px 50px rgba(24, 66, 65, 0.12);
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-width: 1080px;
+      color: var(--ink);
+      background: var(--paper);
+      font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+    }
+
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+
+    .app-shell {
+      display: grid;
+      grid-template-columns: 244px minmax(720px, 1fr);
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      padding: 30px 22px;
+      color: #ecfbf2;
+      background: var(--ink);
+      border-right: 1px solid #1d4448;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      margin-bottom: 58px;
+      color: white;
+      font-family: Georgia, serif;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+
+    .brand-mark {
+      display: grid;
+      width: 34px;
+      height: 34px;
+      place-items: center;
+      color: var(--ink);
+      background: var(--lime);
+      border-radius: 11px 11px 11px 3px;
+      font-family: "Trebuchet MS", sans-serif;
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    .eyebrow {
+      margin: 0 0 9px;
+      color: #82b7ae;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 1.8px;
+      text-transform: uppercase;
+    }
+
+    .nav-label { margin: 0 12px 12px; color: #6d9591; }
+
+    .nav-list {
+      display: grid;
+      gap: 7px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .nav-link {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      width: 100%;
+      padding: 13px 14px;
+      color: #b7d4ce;
+      background: transparent;
+      border: 0;
+      border-radius: 11px;
+      text-align: left;
+      transition: 180ms ease;
+    }
+
+    .nav-link:hover, .nav-link.active {
+      color: white;
+      background: #19434a;
+    }
+
+    .nav-link.active { box-shadow: inset 3px 0 0 var(--lime); }
+    .nav-icon { width: 19px; text-align: center; font-size: 16px; }
+
+    .sidebar-note {
+      margin-top: auto;
+      padding: 15px;
+      color: #a7c8c1;
+      background: #173941;
+      border: 1px solid #2a5558;
+      border-radius: 13px;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .sidebar-note strong { display: block; margin-bottom: 4px; color: white; font-size: 13px; }
+
+    .workspace { padding: 30px 38px 42px; overflow: hidden; }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 38px;
+    }
+
+    .page-title {
+      margin: 0;
+      font-family: Georgia, serif;
+      font-size: 34px;
+      font-weight: 700;
+      letter-spacing: -1.2px;
+    }
+
+    .page-subtitle { margin: 8px 0 0; color: var(--ink-soft); font-size: 14px; }
+
+    .topbar-actions { display: flex; align-items: center; gap: 13px; }
+
+    .status-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 13px;
+      color: var(--teal-dark);
+      background: #e2f5e9;
+      border: 1px solid #c4e6d5;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .status-dot { width: 7px; height: 7px; background: #43a96d; border-radius: 50%; }
+
+    .avatar {
+      display: grid;
+      width: 39px;
+      height: 39px;
+      place-items: center;
+      color: white;
+      background: var(--teal);
+      border-radius: 50%;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 310px;
+      gap: 25px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .upload-panel { min-height: 530px; padding: 27px; }
+
+    .panel-heading { display: flex; align-items: start; justify-content: space-between; margin-bottom: 21px; }
+    .panel-heading h2 { margin: 0; font-family: Georgia, serif; font-size: 21px; }
+    .panel-heading p { margin: 5px 0 0; color: var(--ink-soft); font-size: 12px; }
+
+    .model-tag {
+      padding: 7px 10px;
+      color: var(--teal-dark);
+      background: var(--mint);
+      border-radius: 7px;
+      font-family: Consolas, monospace;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .drop-zone {
+      position: relative;
+      display: grid;
+      min-height: 395px;
+      place-items: center;
+      padding: 28px;
+      overflow: hidden;
+      background: #f7fbf8;
+      border: 1px dashed #a6c9bd;
+      border-radius: 14px;
+      transition: 180ms ease;
+    }
+
+    .drop-zone:hover, .drop-zone.drag-over {
+      background: #effaf3;
+      border-color: var(--teal);
+      box-shadow: inset 0 0 0 2px rgba(11, 119, 112, 0.08);
+    }
+
+    .drop-zone.has-preview { display: block; min-height: 395px; padding: 0; }
+
+    .drop-pattern {
+      position: absolute;
+      inset: 0;
+      opacity: 0.44;
+      background-image: linear-gradient(90deg, rgba(11,119,112,.06) 1px, transparent 1px), linear-gradient(rgba(11,119,112,.06) 1px, transparent 1px);
+      background-size: 27px 27px;
+      pointer-events: none;
+    }
+
+    .upload-content { position: relative; z-index: 1; text-align: center; }
+
+    .upload-icon {
+      display: grid;
+      width: 70px;
+      height: 70px;
+      margin: 0 auto 17px;
+      place-items: center;
+      color: var(--teal);
+      background: #dff5e9;
+      border-radius: 20px 20px 20px 5px;
+      font-size: 30px;
+    }
+
+    .upload-content h3 { margin: 0 0 9px; font-family: Georgia, serif; font-size: 20px; }
+    .upload-content p { margin: 0 0 21px; color: var(--ink-soft); font-size: 13px; }
+
+    .primary-button {
+      padding: 12px 19px;
+      color: white;
+      background: var(--teal);
+      border: 0;
+      border-radius: 8px;
+      box-shadow: 0 7px 17px rgba(11, 119, 112, 0.2);
+      font-size: 13px;
+      font-weight: 800;
+      transition: 180ms ease;
+    }
+
+    .primary-button:hover { background: var(--teal-dark); transform: translateY(-1px); }
+    .file-hint { margin-top: 14px !important; color: #77928d !important; font-size: 11px !important; }
+    #file-input { display: none; }
+
+    .preview-image { display: block; width: 100%; height: 395px; object-fit: contain; background: #102a32; }
+
+    .preview-overlay {
+      position: absolute;
+      right: 14px;
+      bottom: 14px;
+      left: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 13px;
+      color: white;
+      background: rgba(16, 42, 50, 0.88);
+      border-radius: 9px;
+      font-size: 12px;
+    }
+
+    .preview-overlay button { color: #bce7dc; background: none; border: 0; font-size: 12px; }
+    .preview-overlay button:hover { color: white; }
+
+    .inference-result {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      margin-top: 17px;
+      padding: 13px 15px;
+      color: var(--teal-dark);
+      background: #edf9f0;
+      border: 1px solid #d1ead9;
+      border-radius: 10px;
+      font-size: 12px;
+    }
+
+    .inference-result strong { display: block; margin-bottom: 3px; font-size: 13px; }
+    .inference-result span { color: var(--ink-soft); }
+    .inference-file { color: var(--teal) !important; font-family: Consolas, monospace; font-size: 11px; white-space: nowrap; }
+    .result-link { color: var(--teal); font-size: 11px; font-weight: 800; text-decoration: none; white-space: nowrap; }
+    .result-link:hover { color: var(--teal-dark); text-decoration: underline; }
+
+    .stats-column { display: grid; gap: 17px; }
+
+    .stats-panel { padding: 22px; }
+    .stats-panel h2 { margin: 0 0 18px; font-family: Georgia, serif; font-size: 19px; }
+
+    .stat-list { display: grid; gap: 13px; }
+    .stat-row { display: flex; align-items: center; justify-content: space-between; padding-bottom: 13px; border-bottom: 1px solid #edf2ef; }
+    .stat-row:last-child { padding-bottom: 0; border-bottom: 0; }
+    .stat-label { display: flex; align-items: center; gap: 9px; color: var(--ink-soft); font-size: 12px; }
+    .stat-value { font-family: Georgia, serif; font-size: 24px; font-weight: 700; }
+    .stat-key { width: 9px; height: 9px; border-radius: 3px; }
+    .stat-key.cars { background: var(--teal); }
+    .stat-key.free { background: var(--lime); }
+    .stat-key.used { background: var(--coral); }
+
+    .occupancy-card { padding: 22px; color: white; background: var(--teal-dark); border: 0; }
+    .occupancy-card .eyebrow { color: #9dd0bd; }
+    .occupancy-number { display: flex; align-items: baseline; gap: 5px; margin: 3px 0 16px; font-family: Georgia, serif; font-size: 43px; }
+    .occupancy-number #occupancy-percent { color: white; font-family: Georgia, serif; font-size: 43px; }
+    .occupancy-number span:last-child { color: #a8d8c8; font-family: "Trebuchet MS", sans-serif; font-size: 13px; }
+    .meter { height: 8px; overflow: hidden; background: #47756f; border-radius: 20px; }
+    .meter-fill { width: 36%; height: 100%; background: var(--lime); border-radius: inherit; transition: width 500ms ease; }
+    .meter-label { display: flex; justify-content: space-between; margin-top: 8px; color: #a9cec5; font-size: 11px; }
+
+    .activity-panel { padding: 22px; }
+    .activity-heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .activity-heading h2 { margin: 0; font-family: Georgia, serif; font-size: 18px; }
+    .activity-heading span { color: var(--teal); font-size: 11px; font-weight: 700; }
+    .activity-item { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid #edf2ef; }
+    .activity-item:last-child { border-bottom: 0; }
+    .activity-thumb { display: grid; width: 31px; height: 31px; place-items: center; color: var(--teal); background: #e3f4e9; border-radius: 8px; font-size: 13px; }
+    .activity-text { min-width: 0; font-size: 11px; }
+    .activity-text strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .activity-text small { display: block; margin-top: 3px; color: #809791; }
+
+    .toast { position: fixed; right: 28px; bottom: 24px; padding: 13px 17px; color: white; background: var(--ink); border-left: 4px solid var(--lime); border-radius: 8px; box-shadow: var(--shadow); font-size: 12px; opacity: 0; transform: translateY(10px); pointer-events: none; transition: 220ms ease; }
+    .toast.visible { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-mark">P</span> ParkSight</div>
+      <nav aria-label="Điều hướng chính">
+        <p class="eyebrow nav-label">Workspace</p>
+        <ul class="nav-list">
+          <li><button class="nav-link active" type="button"><span class="nav-icon">▦</span> Tổng quan</button></li>
+          <li><button class="nav-link" type="button"><span class="nav-icon">⌁</span> Phân tích ảnh</button></li>
+          <li><button class="nav-link" type="button"><span class="nav-icon">◷</span> Lịch sử nhận diện</button></li>
+        </ul>
+      </nav>
+      <div class="sidebar-note">
+        <strong>Model đang hoạt động</strong>
+        best.pt · YOLOv8 custom<br>
+        Cập nhật lần cuối hôm nay
+      </div>
+    </aside>
+
+    <main class="workspace">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">AI parking vision</p>
+          <h1 class="page-title">Trung tâm nhận diện</h1>
+          <p class="page-subtitle">Tải ảnh bãi xe để phân tích vị trí trống trong vài giây.</p>
+        </div>
+        <div class="topbar-actions">
+          <div class="status-pill"><span class="status-dot"></span> <span id="system-status">Hệ thống sẵn sàng</span></div>
+          <div class="avatar" title="Tài khoản quản trị">AD</div>
+        </div>
+      </header>
+
+      <section class="dashboard-grid" aria-label="Khu vực phân tích">
+        <section class="panel upload-panel">
+          <div class="panel-heading">
+            <div>
+              <h2>Phân tích hình ảnh</h2>
+              <p>Chọn ảnh chụp từ camera hoặc kéo thả vào khu vực bên dưới.</p>
+            </div>
+            <span class="model-tag">best.pt</span>
+          </div>
+
+          <div class="drop-zone" id="drop-zone" tabindex="0" role="button" aria-label="Chọn hoặc kéo thả ảnh">
+            <div class="drop-pattern"></div>
+            <div class="upload-content" id="upload-content">
+              <div class="upload-icon">↥</div>
+              <h3>Thả ảnh vào đây</h3>
+              <p>Hoặc chọn một tệp từ máy tính của bạn</p>
+              <button class="primary-button" id="choose-button" type="button">Chọn ảnh để phân tích</button>
+              <p class="file-hint">JPG, JPEG hoặc PNG · tối đa 10 MB</p>
+            </div>
+            <img class="preview-image" id="preview-image" alt="Ảnh bãi đỗ xe xem trước" hidden>
+            <div class="preview-overlay" id="preview-overlay" hidden>
+              <span id="file-name">Chưa có tệp</span>
+              <button id="change-button" type="button">Đổi ảnh</button>
+            </div>
+          </div>
+          <div class="inference-result" aria-live="polite">
+            <div>
+              <strong id="inference-title">Chưa có kết quả phân tích</strong>
+              <span id="inference-summary">Chọn một ảnh để bắt đầu chạy best.pt</span>
+            </div>
+            <a class="result-link" id="result-link" href="#" target="_blank" rel="noopener" hidden>Xem ảnh kết quả ↗</a>
+          </div>
+          <input id="file-input" type="file" accept="image/png,image/jpeg,image/jpg">
+        </section>
+
+        <aside class="stats-column">
+          <section class="panel stats-panel">
+            <h2>Kết quả nhận diện</h2>
+            <div class="stat-list">
+              <div class="stat-row"><span class="stat-label"><i class="stat-key cars"></i> Xe phát hiện</span><strong class="stat-value" id="car-count">00</strong></div>
+              <div class="stat-row"><span class="stat-label"><i class="stat-key free"></i> Vị trí còn trống</span><strong class="stat-value" id="free-count">00</strong></div>
+              <div class="stat-row"><span class="stat-label"><i class="stat-key used"></i> Vị trí đã dùng</span><strong class="stat-value" id="used-count">00</strong></div>
+            </div>
+          </section>
+
+          <section class="panel occupancy-card">
+            <p class="eyebrow">Mật độ bãi xe</p>
+            <div class="occupancy-number"><span id="occupancy-percent">0</span><span>% đang sử dụng</span></div>
+            <div class="meter"><div class="meter-fill" id="meter-fill"></div></div>
+            <div class="meter-label"><span id="occupancy-detail">Chưa có dữ liệu</span><span id="occupancy-level">--</span></div>
+          </section>
+
+          <section class="panel activity-panel">
+            <div class="activity-heading"><h2>Hoạt động gần đây</h2><span>Hôm nay</span></div>
+            <div class="activity-item"><span class="activity-thumb">✓</span><span class="activity-text"><strong>bai15...jpg</strong><small>09 xe · 14 chỗ trống</small></span></div>
+            <div class="activity-item"><span class="activity-thumb">✓</span><span class="activity-text"><strong>bai22...jpg</strong><small>11 xe · 08 chỗ trống</small></span></div>
+            <div class="activity-item"><span class="activity-thumb">✓</span><span class="activity-text"><strong>bai24...png</strong><small>07 xe · 18 chỗ trống</small></span></div>
+          </section>
+        </aside>
+      </section>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+
+  <script>
+    const fileInput = document.getElementById("file-input");
+    const dropZone = document.getElementById("drop-zone");
+    const chooseButton = document.getElementById("choose-button");
+    const changeButton = document.getElementById("change-button");
+    const uploadContent = document.getElementById("upload-content");
+    const previewImage = document.getElementById("preview-image");
+    const previewOverlay = document.getElementById("preview-overlay");
+    const fileName = document.getElementById("file-name");
+    const toast = document.getElementById("toast");
+    const systemStatus = document.getElementById("system-status");
+    const inferenceTitle = document.getElementById("inference-title");
+    const resultLink = document.getElementById("result-link");
+
+    function renderInferenceResult(result) {
+      const totalSlots = result.cars + result.freeSlots;
+      const occupancy = Math.round((result.cars / totalSlots) * 100);
+
+      document.getElementById("car-count").textContent = String(result.cars).padStart(2, "0");
+      document.getElementById("free-count").textContent = String(result.freeSlots).padStart(2, "0");
+      document.getElementById("used-count").textContent = String(result.cars).padStart(2, "0");
+      document.getElementById("occupancy-percent").textContent = occupancy;
+      document.getElementById("occupancy-detail").textContent = `${String(result.cars).padStart(2, "0")} / ${totalSlots} vị trí`;
+      document.getElementById("meter-fill").style.width = `${occupancy}%`;
+      document.getElementById("inference-summary").textContent = `YOLOv8 custom · confidence 0.25 · ${result.inferenceTime}`;
+      document.getElementById("occupancy-level").textContent = occupancy >= 75 ? "Cao" : occupancy >= 45 ? "Vừa" : "Thấp";
+      inferenceTitle.textContent = "Inference đã hoàn tất";
+      resultLink.href = result.annotatedImage;
+      resultLink.hidden = false;
+    }
+
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.add("visible");
+      window.clearTimeout(showToast.timer);
+      showToast.timer = window.setTimeout(() => toast.classList.remove("visible"), 2800);
+    }
+
+    function displayImagePreview(file) {
+      if (!file || !file.type.startsWith("image/")) {
+        showToast("Vui lòng chọn tệp ảnh JPG hoặc PNG.");
+        return;
+      }
+
+      if (file.size > 10 * 1024 * 1024) {
+        showToast("Ảnh vượt quá giới hạn 10 MB.");
+        return;
+      }
+
+      // FileReader đọc tệp cục bộ và chuyển thành Data URL để hiển thị preview ngay trên trình duyệt.
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        previewImage.src = event.target.result;
+        previewImage.hidden = false;
+        previewOverlay.hidden = false;
+        uploadContent.hidden = true;
+        dropZone.classList.add("has-preview");
+        fileName.textContent = file.name;
+        analyzeImage(file);
+      };
+      reader.onerror = () => showToast("Không thể đọc tệp ảnh này.");
+      reader.readAsDataURL(file);
+    }
+
+    async function analyzeImage(file) {
+      const formData = new FormData();
+      formData.append("image", file);
+      systemStatus.textContent = "Đang phân tích...";
+      inferenceTitle.textContent = "Model đang xử lý ảnh";
+      resultLink.hidden = true;
+
+      try {
+        const response = await fetch("/predict", { method: "POST", body: formData });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Không thể phân tích ảnh.");
+
+        previewImage.src = result.annotatedImage;
+        renderInferenceResult(result);
+        systemStatus.textContent = "Hệ thống sẵn sàng";
+        showToast(`Đã nhận diện ${result.cars} xe và ${result.freeSlots} vị trí trống.`);
+      } catch (error) {
+        systemStatus.textContent = "API chưa sẵn sàng";
+        inferenceTitle.textContent = "Phân tích thất bại";
+        showToast(error.message || "Không thể kết nối tới server Python.");
+      }
+    }
+
+    chooseButton.addEventListener("click", (event) => {
+      event.stopPropagation();
+      fileInput.click();
+    });
+
+    changeButton.addEventListener("click", (event) => {
+      event.stopPropagation();
+      fileInput.click();
+    });
+
+    fileInput.addEventListener("change", () => {
+      displayImagePreview(fileInput.files[0]);
+    });
+
+    dropZone.addEventListener("click", () => {
+      if (previewImage.hidden) fileInput.click();
+    });
+
+    dropZone.addEventListener("keydown", (event) => {
+      if ((event.key === "Enter" || event.key === " ") && previewImage.hidden) {
+        event.preventDefault();
+        fileInput.click();
+      }
+    });
+
+    ["dragenter", "dragover"].forEach((eventName) => {
+      dropZone.addEventListener(eventName, (event) => {
+        event.preventDefault();
+        dropZone.classList.add("drag-over");
+      });
+    });
+
+    ["dragleave", "drop"].forEach((eventName) => {
+      dropZone.addEventListener(eventName, (event) => {
+        event.preventDefault();
+        dropZone.classList.remove("drag-over");
+      });
+    });
+
+    dropZone.addEventListener("drop", (event) => {
+      displayImagePreview(event.dataTransfer.files[0]);
+    });
+  </script>
+</body>
+</html>
